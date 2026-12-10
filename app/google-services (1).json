@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "479573249963",
+    "project_id": "rajibplace-15532",
+    "storage_bucket": "rajibplace-15532.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:479573249963:android:1da529b4c3ee81173a8cee",
+        "android_client_info": {
+          "package_name": "com.aistudio.razibplace.kxmzp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChPpvhjh_dJLxlm-h7wxoEyqHlQY8qI78"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:479573249963:android:b288d2c02c4a6d873a8cee",
+        "android_client_info": {
+          "package_name": "com.rajib.place"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChPpvhjh_dJLxlm-h7wxoEyqHlQY8qI78"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

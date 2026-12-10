@@ -4,9 +4,10 @@ push:
 branches: [ "main" ]
 pull_request:
 branches: [ "main" ]
+workflow_dispatch:
 jobs:
 build:
-runs-on: ubuntu-latest
+runs-in:ubuntu-latest
 steps:
 - name: Checkout
 uses: actions/checkout@v4

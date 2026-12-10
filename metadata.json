@@ -1,0 +1,6 @@
+{
+  "name": "RAZIB PLACE",
+  "description": "Multilingual social gaming hub with live face verification, social feed, coin wallet, virtual gifting, group voice rooms, and central admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

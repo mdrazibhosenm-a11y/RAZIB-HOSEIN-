@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public social gaming profile without PII",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "bio": { "type": "string" },
+        "occupation": { "type": "string" },
+        "location": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "crownStyle": { "type": "string", "enum": ["ROYAL_GOLD", "CYBER_NEON", "EMBER_RUBY", "AURORA_PRISM"] },
+        "faceVerified": { "type": "boolean" },
+        "verificationBadge": { "type": "string", "enum": ["NONE", "VERIFIED", "VIP_CROWN", "ADMIN"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "WARNED", "SUSPENDED"] },
+        "warningCount": { "type": "integer" },
+        "adminNote": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "crownStyle", "faceVerified", "verificationBadge", "accountStatus", "warningCount", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user account, PII, and coin wallet balance",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "coinBalance": { "type": "integer" },
+        "totalEarnedCoins": { "type": "integer" },
+        "totalSpentCoins": { "type": "integer" },
+        "faceVerified": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "WARNED", "SUSPENDED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "email", "displayName", "coinBalance", "totalEarnedCoins", "totalSpentCoins", "faceVerified", "accountStatus", "createdAt", "updatedAt"]
+    },
+    "GameItem": {
+      "title": "GameItem",
+      "description": "Catalog game managed from Admin Panel and played in Gaming Hub",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "iconEmoji": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "playableType": { "type": "string" },
+        "minBetCoins": { "type": "integer" },
+        "rewardCoins": { "type": "integer" },
+        "activePlayers": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "iconEmoji", "accentColorHex", "playableType", "minBetCoins", "rewardCoins", "activePlayers", "enabled", "featured", "createdAt", "updatedAt"]
+    },
+    "VoiceRoom": {
+      "title": "VoiceRoom",
+      "description": "Group voice chat room",
+      "type": "object",
+      "properties": {
+        "hostId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "title": { "type": "string" },
+        "gameCategory": { "type": "string" },
+        "language": { "type": "string" },
+        "participantCount": { "type": "integer" },
+        "live": { "type": "boolean" },
+        "locked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hostId", "hostName", "title", "gameCategory", "language", "participantCount", "live", "locked", "createdAt", "updatedAt"]
+    },
+    "VoiceRoomMessage": {
+      "title": "VoiceRoomMessage",
+      "description": "Message or emoji inside a group voice room",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "emoji": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderId", "senderName", "text", "createdAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Social feed post supporting text, photo, and 5-10s video",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatarUrl": { "type": "string" },
+        "authorCrown": { "type": "string" },
+        "authorVerified": { "type": "boolean" },
+        "caption": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["TEXT", "PHOTO", "VIDEO"] },
+        "mediaPreviewData": { "type": "string" },
+        "videoDurationSec": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "moderationStatus": { "type": "string", "enum": ["APPROVED", "FLAGGED", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "authorCrown", "authorVerified", "caption", "mediaType", "videoDurationSec", "likesCount", "commentsCount", "sharesCount", "moderationStatus", "createdAt", "updatedAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a social feed post",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Like marker on a social feed post",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Direct messaging conversation between two users",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "lastMessage": { "type": "string" },
+        "lastGiftEmoji": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "participantNames", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Live chat message or virtual gift in a conversation",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "text": { "type": "string" },
+        "giftName": { "type": "string" },
+        "giftEmoji": { "type": "string" },
+        "giftCoins": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "memberUids", "text", "giftCoins", "createdAt"]
+    },
+    "CoinTransaction": {
+      "title": "CoinTransaction",
+      "description": "Coin wallet transaction for purchases, game rewards, gifts, and withdrawal requests",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["TOP_UP", "WITHDRAW", "GIFT_SENT", "GAME_REWARD", "ADMIN_ADJUST"] },
+        "amount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["COMPLETED", "PENDING", "APPROVED", "REJECTED"] },
+        "paymentMethod": { "type": "string" },
+        "accountDetails": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txType", "amount", "status", "paymentMethod", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer service support ticket",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "subject": { "type": "string" },
+        "category": { "type": "string", "enum": ["PAYMENT", "ACCOUNT", "BUG", "REPORT", "OTHER"] },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "subject", "category", "message", "status", "createdAt", "updatedAt"]
+    },
+    "TicketReply": {
+      "title": "TicketReply",
+      "description": "Message inside a customer support ticket thread",
+      "type": "object",
+      "properties": {
+        "ticketUserId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "staff": { "type": "boolean" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketUserId", "senderId", "senderName", "staff", "text", "createdAt"]
+    },
+    "EmojiPack": {
+      "title": "EmojiPack",
+      "description": "Admin-managed emoji pack",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "emojis": { "type": "array" },
+        "premium": { "type": "boolean" },
+        "coinPrice": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "emojis", "premium", "coinPrice", "enabled", "createdAt", "updatedAt"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Global platform configuration, ads control, and language settings",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "adsEnabled": { "type": "boolean" },
+        "bannerAdText": { "type": "string" },
+        "rewardedAdBonusCoins": { "type": "integer" },
+        "defaultLanguage": { "type": "string" },
+        "enabledLanguages": { "type": "array" },
+        "minWithdrawCoins": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maintenanceMode", "adsEnabled", "bannerAdText", "rewardedAdBonusCoins", "defaultLanguage", "enabledLanguages", "minWithdrawCoins", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Authorized platform administrator document",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public gaming profiles"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private user PII and coin wallet"
+    },
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/GameItem" },
+      "description": "Admin-managed games catalog"
+    },
+    "/voice_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/VoiceRoom" },
+      "description": "Live group voice chat rooms"
+    },
+    "/voice_rooms/{roomId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/VoiceRoomMessage" },
+      "description": "Voice room live chat messages"
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Social feed photo and short video posts"
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments on social posts"
+    },
+    "/posts/{postId}/likes/{likeUserId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "User likes on social posts"
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "1-to-1 messaging threads"
+    },
+    "/conversations/{convId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Live messages and virtual gifts"
+    },
+    "/coin_transactions/{txId}": {
+      "schema": { "$ref": "#/entities/CoinTransaction" },
+      "description": "Wallet top-ups, gifts, rewards, and withdrawal requests"
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer service support tickets"
+    },
+    "/support_tickets/{ticketId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/TicketReply" },
+      "description": "Support ticket live chat replies"
+    },
+    "/emoji_packs/{packId}": {
+      "schema": { "$ref": "#/entities/EmojiPack" },
+      "description": "Admin-managed emoji packs"
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Global system settings and ads config"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin role records"
+    }
+  }
+}

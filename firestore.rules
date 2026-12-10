@@ -1,0 +1,456 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true &&
+         'email' in request.auth.token && request.auth.token.email == 'mdrazibhosenm@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidPublicProfile(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+        (!('occupation' in data) || (data.occupation is string && data.occupation.size() <= 60)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 350000)) &&
+        data.crownStyle in ['ROYAL_GOLD', 'CYBER_NEON', 'EMBER_RUBY', 'AURORA_PRISM'] &&
+        data.faceVerified is bool &&
+        data.verificationBadge in ['NONE', 'VERIFIED', 'VIP_CROWN', 'ADMIN'] &&
+        data.accountStatus in ['ACTIVE', 'WARNED', 'SUSPENDED'] &&
+        data.warningCount is int && data.warningCount >= 0 && data.warningCount <= 100 &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+        data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 10 &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPrivate(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.email is string && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40 &&
+        data.coinBalance is int && data.coinBalance >= 0 && data.coinBalance <= 100000000 &&
+        data.totalEarnedCoins is int && data.totalEarnedCoins >= 0 &&
+        data.totalSpentCoins is int && data.totalSpentCoins >= 0 &&
+        data.faceVerified is bool &&
+        data.accountStatus in ['ACTIVE', 'WARNED', 'SUSPENDED'] &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGame(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 50 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 30 &&
+        data.description is string && data.description.size() <= 200 &&
+        data.iconEmoji is string && data.iconEmoji.size() >= 1 && data.iconEmoji.size() <= 16 &&
+        data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 12 &&
+        data.playableType is string && data.playableType.size() >= 2 && data.playableType.size() <= 30 &&
+        data.minBetCoins is int && data.minBetCoins >= 0 && data.minBetCoins <= 100000 &&
+        data.rewardCoins is int && data.rewardCoins >= 0 && data.rewardCoins <= 1000000 &&
+        data.activePlayers is int && data.activePlayers >= 0 &&
+        data.enabled is bool &&
+        data.featured is bool &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoiceRoom(data) {
+      return data.hostId is string && isValidId(data.hostId) &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 40 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        data.gameCategory is string && data.gameCategory.size() >= 2 && data.gameCategory.size() <= 30 &&
+        data.language is string && data.language.size() >= 2 && data.language.size() <= 20 &&
+        data.participantCount is int && data.participantCount >= 0 && data.participantCount <= 500 &&
+        data.live is bool &&
+        data.locked is bool &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVoiceMessage(data) {
+      return data.roomId is string && isValidId(data.roomId) &&
+        data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+        data.text is string && data.text.size() <= 300 &&
+        (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 24)) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string && isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+        (!('authorAvatarUrl' in data) || (data.authorAvatarUrl is string && data.authorAvatarUrl.size() <= 350000)) &&
+        data.authorCrown is string && data.authorCrown.size() <= 30 &&
+        data.authorVerified is bool &&
+        data.caption is string && data.caption.size() <= 500 &&
+        data.mediaType in ['TEXT', 'PHOTO', 'VIDEO'] &&
+        (!('mediaPreviewData' in data) || (data.mediaPreviewData is string && data.mediaPreviewData.size() <= 350000)) &&
+        data.videoDurationSec is int && data.videoDurationSec >= 0 && data.videoDurationSec <= 10 &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.sharesCount is int && data.sharesCount >= 0 &&
+        data.moderationStatus in ['APPROVED', 'FLAGGED', 'REMOVED'] &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data) {
+      return data.postId is string && isValidId(data.postId) &&
+        data.authorId is string && isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 300 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidConversation(data) {
+      return data.participantIds is list && data.participantIds.size() == 2 &&
+        data.participantIds[0] is string && data.participantIds[1] is string &&
+        data.participantNames is map &&
+        data.lastMessage is string && data.lastMessage.size() <= 300 &&
+        (!('lastGiftEmoji' in data) || (data.lastGiftEmoji is string && data.lastGiftEmoji.size() <= 24)) &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDirectMessage(data) {
+      return data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+        data.memberUids is list && data.memberUids.size() == 2 &&
+        data.memberUids[0] is string && data.memberUids[1] is string &&
+        data.text is string && data.text.size() <= 500 &&
+        (!('giftName' in data) || (data.giftName is string && data.giftName.size() <= 40)) &&
+        (!('giftEmoji' in data) || (data.giftEmoji is string && data.giftEmoji.size() <= 24)) &&
+        data.giftCoins is int && data.giftCoins >= 0 && data.giftCoins <= 1000000 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCoinTransaction(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.txType in ['TOP_UP', 'WITHDRAW', 'GIFT_SENT', 'GAME_REWARD', 'ADMIN_ADJUST'] &&
+        data.amount is int && data.amount >= 1 && data.amount <= 10000000 &&
+        data.status in ['COMPLETED', 'PENDING', 'APPROVED', 'REJECTED'] &&
+        data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 40 &&
+        (!('accountDetails' in data) || (data.accountDetails is string && data.accountDetails.size() <= 120)) &&
+        (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() <= 60)) &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 40 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 100 &&
+        data.category in ['PAYMENT', 'ACCOUNT', 'BUG', 'REPORT', 'OTHER'] &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 600 &&
+        data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+        (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 600)) &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTicketReply(data) {
+      return data.ticketUserId is string && isValidId(data.ticketUserId) &&
+        data.senderId is string && isValidId(data.senderId) &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+        data.staff is bool &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidEmojiPack(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 40 &&
+        data.emojis is list && data.emojis.size() >= 1 && data.emojis.size() <= 24 &&
+        (data.emojis.size() == 0 || data.emojis[0] is string) &&
+        data.premium is bool &&
+        data.coinPrice is int && data.coinPrice >= 0 && data.coinPrice <= 100000 &&
+        data.enabled is bool &&
+        isValidTimestamp(data.createdAt) && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSystemConfig(data) {
+      return data.maintenanceMode is bool &&
+        data.adsEnabled is bool &&
+        data.bannerAdText is string && data.bannerAdText.size() <= 160 &&
+        data.rewardedAdBonusCoins is int && data.rewardedAdBonusCoins >= 0 && data.rewardedAdBonusCoins <= 10000 &&
+        data.defaultLanguage is string && data.defaultLanguage.size() >= 2 && data.defaultLanguage.size() <= 10 &&
+        data.enabledLanguages is list && data.enabledLanguages.size() >= 1 && data.enabledLanguages.size() <= 12 &&
+        (data.enabledLanguages.size() == 0 || data.enabledLanguages[0] is string) &&
+        data.minWithdrawCoins is int && data.minWithdrawCoins >= 10 && data.minWithdrawCoins <= 1000000 &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /public_profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isAdmin() || (isSignedIn() && existing().accountStatus == 'ACTIVE');
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().accountStatus == 'ACTIVE' &&
+        incoming().warningCount == 0 &&
+        incoming().verificationBadge == 'NONE' &&
+        incoming().keys().hasAll(['userId', 'displayName', 'crownStyle', 'faceVerified', 'verificationBadge', 'accountStatus', 'warningCount', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'bio', 'occupation', 'location', 'avatarUrl', 'crownStyle', 'faceVerified', 'verificationBadge', 'accountStatus', 'warningCount', 'adminNote', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        isValidPublicProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().warningCount == existing().warningCount &&
+            (incoming().verificationBadge == existing().verificationBadge || (incoming().faceVerified == true && incoming().verificationBadge == 'VERIFIED')) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'occupation', 'location', 'avatarUrl', 'crownStyle', 'faceVerified', 'verificationBadge', 'preferredLanguage', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().coinBalance == 500 &&
+        incoming().totalEarnedCoins == 500 &&
+        incoming().totalSpentCoins == 0 &&
+        incoming().accountStatus == 'ACTIVE' &&
+        incoming().keys().hasAll(['userId', 'email', 'displayName', 'coinBalance', 'totalEarnedCoins', 'totalSpentCoins', 'faceVerified', 'accountStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'coinBalance', 'totalEarnedCoins', 'totalSpentCoins', 'faceVerified', 'accountStatus', 'createdAt', 'updatedAt']) &&
+        isValidUserPrivate(incoming());
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUserPrivate(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().accountStatus == existing().accountStatus &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'faceVerified', 'coinBalance', 'totalEarnedCoins', 'totalSpentCoins', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /games/{gameId} {
+      allow get: if isSignedIn() && isValidId(gameId);
+      allow list: if isAdmin() || (isSignedIn() && existing().enabled == true);
+      allow create: if isAdmin() && isValidId(gameId) &&
+        incoming().keys().hasAll(['title', 'category', 'description', 'iconEmoji', 'accentColorHex', 'playableType', 'minBetCoins', 'rewardCoins', 'activePlayers', 'enabled', 'featured', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['title', 'category', 'description', 'iconEmoji', 'accentColorHex', 'playableType', 'minBetCoins', 'rewardCoins', 'activePlayers', 'enabled', 'featured', 'createdAt', 'updatedAt']) &&
+        isValidGame(incoming());
+      allow update: if isAdmin() && isValidId(gameId) &&
+        isValidGame(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    match /voice_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isAdmin() || (isSignedIn() && existing().live == true);
+      allow create: if isSignedIn() && isValidId(roomId) &&
+        incoming().hostId == request.auth.uid &&
+        incoming().keys().hasAll(['hostId', 'hostName', 'title', 'gameCategory', 'language', 'participantCount', 'live', 'locked', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['hostId', 'hostName', 'title', 'gameCategory', 'language', 'participantCount', 'live', 'locked', 'createdAt', 'updatedAt']) &&
+        isValidVoiceRoom(incoming());
+      allow update: if isSignedIn() && isValidId(roomId) &&
+        isValidVoiceRoom(incoming()) &&
+        incoming().hostId == existing().hostId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().hostId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'live', 'locked', 'participantCount', 'updatedAt'])) ||
+          (existing().live == true && incoming().diff(existing()).affectedKeys().hasOnly(['participantCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(roomId) && (isAdmin() || (isSignedIn() && existing().hostId == request.auth.uid));
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn() && isValidId(msgId);
+        allow list: if isSignedIn() && existing().roomId == roomId;
+        allow create: if isSignedIn() && isValidId(msgId) &&
+          incoming().senderId == request.auth.uid &&
+          incoming().roomId == roomId &&
+          incoming().keys().hasAll(['roomId', 'senderId', 'senderName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['roomId', 'senderId', 'senderName', 'text', 'emoji', 'createdAt']) &&
+          isValidVoiceMessage(incoming());
+        allow delete: if isValidId(msgId) && (isAdmin() || (isSignedIn() && existing().senderId == request.auth.uid));
+      }
+    }
+
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isAdmin() || (isSignedIn() && existing().moderationStatus == 'APPROVED');
+      allow create: if isSignedIn() && isValidId(postId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().moderationStatus == 'APPROVED' &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().sharesCount == 0 &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'authorCrown', 'authorVerified', 'caption', 'mediaType', 'videoDurationSec', 'likesCount', 'commentsCount', 'sharesCount', 'moderationStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'authorAvatarUrl', 'authorCrown', 'authorVerified', 'caption', 'mediaType', 'mediaPreviewData', 'videoDurationSec', 'likesCount', 'commentsCount', 'sharesCount', 'moderationStatus', 'createdAt', 'updatedAt']) &&
+        isValidPost(incoming());
+      allow update: if isSignedIn() && isValidId(postId) &&
+        isValidPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid && incoming().moderationStatus == existing().moderationStatus && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'updatedAt'])) ||
+          (existing().moderationStatus == 'APPROVED' && incoming().moderationStatus == 'APPROVED' && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'sharesCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(postId) && (isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid));
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(commentId);
+        allow list: if isAdmin() || (isSignedIn() && existing().postId == postId);
+        allow create: if isSignedIn() && isValidId(commentId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().postId == postId &&
+          incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'text', 'createdAt']) &&
+          isValidComment(incoming());
+        allow delete: if isValidId(commentId) && (isAdmin() || (isSignedIn() && existing().authorId == request.auth.uid));
+      }
+
+      match /likes/{likeUserId} {
+        allow get: if isOwner(likeUserId);
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isOwner(likeUserId) && isValidId(likeUserId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt);
+        allow delete: if isOwner(likeUserId) && isValidId(likeUserId);
+      }
+    }
+
+    match /conversations/{convId} {
+      allow get: if isSignedIn() && isValidId(convId) && (request.auth.uid in existing().participantIds || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && request.auth.uid in existing().participantIds);
+      allow create: if isSignedIn() && isValidId(convId) &&
+        request.auth.uid in incoming().participantIds &&
+        incoming().keys().hasAll(['participantIds', 'participantNames', 'lastMessage', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['participantIds', 'participantNames', 'lastMessage', 'lastGiftEmoji', 'createdAt', 'updatedAt']) &&
+        isValidConversation(incoming());
+      allow update: if isSignedIn() && isValidId(convId) &&
+        request.auth.uid in existing().participantIds &&
+        isValidConversation(incoming()) &&
+        incoming().participantIds == existing().participantIds &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastGiftEmoji', 'participantNames', 'updatedAt']);
+
+      match /messages/{msgId} {
+        allow get: if isSignedIn() && isValidId(msgId) && (request.auth.uid in existing().memberUids || isAdmin());
+        allow list: if isAdmin() || (isSignedIn() && request.auth.uid in existing().memberUids);
+        allow create: if isSignedIn() && isValidId(msgId) &&
+          incoming().senderId == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          incoming().keys().hasAll(['senderId', 'senderName', 'memberUids', 'text', 'giftCoins', 'createdAt']) &&
+          incoming().keys().hasOnly(['senderId', 'senderName', 'memberUids', 'text', 'giftName', 'giftEmoji', 'giftCoins', 'createdAt']) &&
+          isValidDirectMessage(incoming());
+      }
+    }
+
+    match /coin_transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(txId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'txType', 'amount', 'status', 'paymentMethod', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'txType', 'amount', 'status', 'paymentMethod', 'accountDetails', 'recipientName', 'createdAt', 'updatedAt']) &&
+        isValidCoinTransaction(incoming()) && (
+          (incoming().txType == 'WITHDRAW' && incoming().status == 'PENDING') ||
+          (incoming().txType != 'WITHDRAW' && incoming().status == 'COMPLETED')
+        );
+      allow update: if isAdmin() && isValidId(txId) &&
+        isValidCoinTransaction(incoming()) &&
+        existing().status == 'PENDING' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        incoming().keys().hasAll(['userId', 'userName', 'subject', 'category', 'message', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'userName', 'subject', 'category', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+        isValidSupportTicket(incoming());
+      allow update: if isSignedIn() && isValidId(ticketId) &&
+        isValidSupportTicket(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            existing().userId == request.auth.uid &&
+            existing().status != 'RESOLVED' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['message', 'updatedAt'])
+          )
+        );
+
+      match /replies/{replyId} {
+        allow get: if isSignedIn() && isValidId(replyId) && (existing().ticketUserId == request.auth.uid || isAdmin());
+        allow list: if isAdmin() || (isSignedIn() && existing().ticketUserId == request.auth.uid);
+        allow create: if isSignedIn() && isValidId(replyId) &&
+          incoming().senderId == request.auth.uid &&
+          incoming().keys().hasAll(['ticketUserId', 'senderId', 'senderName', 'staff', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly(['ticketUserId', 'senderId', 'senderName', 'staff', 'text', 'createdAt']) &&
+          isValidTicketReply(incoming()) && (
+            (incoming().staff == false && incoming().ticketUserId == request.auth.uid) ||
+            (incoming().staff == true && isAdmin())
+          );
+      }
+    }
+
+    match /emoji_packs/{packId} {
+      allow get: if isSignedIn() && isValidId(packId);
+      allow list: if isAdmin() || (isSignedIn() && existing().enabled == true);
+      allow create: if isAdmin() && isValidId(packId) &&
+        incoming().keys().hasAll(['name', 'emojis', 'premium', 'coinPrice', 'enabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'emojis', 'premium', 'coinPrice', 'enabled', 'createdAt', 'updatedAt']) &&
+        isValidEmojiPack(incoming());
+      allow update: if isAdmin() && isValidId(packId) &&
+        isValidEmojiPack(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(packId);
+    }
+
+    match /system_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(configId) &&
+        incoming().keys().hasAll(['maintenanceMode', 'adsEnabled', 'bannerAdText', 'rewardedAdBonusCoins', 'defaultLanguage', 'enabledLanguages', 'minWithdrawCoins', 'updatedAt']) &&
+        incoming().keys().hasOnly(['maintenanceMode', 'adsEnabled', 'bannerAdText', 'rewardedAdBonusCoins', 'defaultLanguage', 'enabledLanguages', 'minWithdrawCoins', 'updatedAt']) &&
+        isValidSystemConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidSystemConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+  }
+}
